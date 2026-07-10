@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dictify - Hold fn. Speak. Polished text, anywhere on macOS</title>
+<meta name="description" content="Dictify is a free, open-source macOS dictation app. Hold fn, speak, and get clean, punctuated text typed straight into any app - powered by Groq Whisper and GPT-OSS.">
+<meta property="og:title" content="Dictify - dictation that writes like you edit">
+<meta property="og:description" content="Hold fn, speak, get polished text anywhere on macOS. Free, open source, private by design.">
+<meta property="og:image" content="https://raw.githubusercontent.com/aletisunil/Dictify/main/screenshots/home.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='14' width='3' height='6' rx='1.5' fill='%23c93f22'/%3E%3Crect x='8' y='9' width='3' height='15' rx='1.5' fill='%23282217'/%3E%3Crect x='13' y='4' width='3' height='24' rx='1.5' fill='%23c93f22'/%3E%3Crect x='18' y='10' width='3' height='13' rx='1.5' fill='%23282217'/%3E%3Crect x='23' y='13' width='3' height='7' rx='1.5' fill='%23282217'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Karla:ital,wght@0,300..700;1,400..600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f5efe2;
+  --paper-deep:#ebe1c9;
+  --plate:#fcf8ee;
+  --ink:#282217;
+  --ink-soft:#6b6046;
+  --line:#d8cdb0;
+  --rec:#c93f22;
+  --rec-deep:#9e2f16;
+  --gold:#c2913a;
+  --night:#181510;
+  --night-2:#221d14;
+  --night-line:#3d3423;
+  --night-text:#efe6d0;
+  --night-soft:#a2937a;
+  --shadow:rgba(40,34,23,.16);
+  --serif:'Fraunces',Georgia,serif;
+  --sans:'Karla',system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:var(--sans);font-size:17px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  overflow-x:hidden;
+}
+/* paper grain */
+body::before{
+  content:"";position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+::selection{background:var(--rec);color:var(--plate)}
+::-webkit-scrollbar{width:12px}
+::-webkit-scrollbar-track{background:var(--paper-deep)}
+::-webkit-scrollbar-thumb{background:var(--ink-soft);border-radius:6px;border:3px solid var(--paper-deep)}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--rec);outline-offset:3px;border-radius:2px}
+img,svg{display:block;max-width:100%}
+.wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,64px);position:relative;z-index:2}
+kbd{
+  font-family:var(--sans);font-weight:600;font-size:.62em;
+  border:2.5px solid currentColor;border-radius:.28em;
+  padding:.04em .34em .08em;vertical-align:.22em;
+  box-shadow:.09em .12em 0 currentColor;letter-spacing:.02em;
+  margin:0 .1em 0 .05em;
+}
+
+/* ---------- reveal on scroll ---------- */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
+
+/* ---------- topbar ---------- */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:40;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px clamp(20px,5vw,64px);
+  background:linear-gradient(var(--paper),rgba(245,239,226,0));
+  transition:background .4s,box-shadow .4s;
+}
+.topbar.stuck{background:rgba(245,239,226,.92);backdrop-filter:blur(8px);box-shadow:0 1px 0 var(--line)}
+.brandmark{display:flex;align-items:center;gap:11px;text-decoration:none;font-family:var(--serif);font-weight:600;font-size:20px;letter-spacing:.01em}
+.brandmark svg{width:28px;height:28px}
+.topnav{display:flex;gap:26px;align-items:center;font-size:13.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:600}
+.topnav a{text-decoration:none;color:var(--ink-soft);position:relative;padding:4px 0;transition:color .25s}
+.topnav a::after{content:"";position:absolute;left:0;right:100%;bottom:0;height:2px;background:var(--rec);transition:right .3s cubic-bezier(.2,.7,.2,1)}
+.topnav a:hover{color:var(--ink)}
+.topnav a:hover::after{right:0}
+.topnav .gh{display:flex;align-items:center;gap:7px}
+.topnav .gh svg{width:17px;height:17px}
+@media(max-width:760px){.topnav a:not(.keep){display:none}.topnav{gap:18px}}
+
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--sans);font-weight:600;font-size:14.5px;letter-spacing:.04em;
+  padding:13px 26px;border-radius:40px;text-decoration:none;cursor:pointer;
+  border:2px solid var(--ink);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1),background .3s,color .3s,box-shadow .3s;
+}
+.btn svg{width:17px;height:17px;flex:none}
+.btn-primary{background:var(--rec);border-color:var(--rec-deep);color:#fdf8ec}
+.btn-primary:hover{background:var(--rec-deep);transform:translateY(-3px);box-shadow:0 12px 26px -10px var(--rec-deep)}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:var(--paper);transform:translateY(-3px)}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-start;padding-top:clamp(110px,16vh,170px);padding-bottom:40px;overflow:hidden}
+.hero .wrap{width:100%}
+#motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.hero-eyebrow{display:flex;align-items:center;gap:12px;font-size:12.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--rec-deep);font-weight:700;margin-bottom:24px}
+.hero-eyebrow .dash{width:44px;height:2px;background:var(--rec)}
+h1.hero-title{
+  font-family:var(--serif);font-weight:350;
+  font-size:clamp(2.9rem,7.6vw,6.4rem);line-height:.98;letter-spacing:-.018em;
+  margin:0 0 28px;color:var(--ink);max-width:14ch;
+  font-variation-settings:'opsz' 144,'SOFT' 40,'WONK' 1;
+}
+h1.hero-title em{font-style:italic;color:var(--rec-deep);font-variation-settings:'opsz' 144,'SOFT' 70,'WONK' 1}
+.hero-lede{font-size:clamp(1.05rem,1.5vw,1.26rem);max-width:52ch;color:var(--ink-soft);line-height:1.62;margin:0 0 32px}
+.hero-lede b{color:var(--ink);font-weight:600}
+.hero-cta{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.hero-fine{font-size:13.5px;color:var(--ink-soft);letter-spacing:.03em}
+.hero-fine a{text-decoration-color:var(--line)}
+
+/* hero floating-pill illustration */
+.hero-art{position:absolute;right:clamp(8px,5vw,80px);top:14%;width:min(33vw,400px);pointer-events:none;z-index:1}
+.hero-art .pill-g{animation:float 6.5s ease-in-out infinite;transform-origin:190px 158px}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media (prefers-reduced-motion:reduce){.hero-art .pill-g{animation:none}}
+@media(max-width:1080px){.hero-art{display:none}}
+
+/* hero live demo strip */
+.dictation-line{
+  margin-top:clamp(36px,6vh,72px);
+  border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line);
+  padding:26px 0 22px;position:relative;
+}
+.dictation-line .label{
+  position:absolute;top:-9px;left:0;background:var(--paper);padding-right:12px;
+  font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;color:var(--ink-soft);
+  display:flex;align-items:center;gap:8px;
+}
+.rec-dot{width:9px;height:9px;border-radius:50%;background:var(--rec);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){.rec-dot{animation:none}}
+.demo-row{display:flex;align-items:center;gap:22px;height:96px}
+@media(max-width:640px){.demo-row{height:auto;min-height:120px}}
+#heroWave{width:200px;height:64px;flex:none}
+.typed{
+  font-family:var(--serif);font-size:clamp(1.35rem,2.6vw,2.1rem);line-height:1.3;
+  font-weight:420;height:2.7em;overflow:hidden;flex:1;color:var(--ink);
+  font-variation-settings:'opsz' 60,'SOFT' 30;
+}
+.typed .caret{display:inline-block;width:2.5px;height:1em;background:var(--rec);vertical-align:-.14em;margin-left:2px;animation:blink 1.05s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.typed .tk{display:inline-block;white-space:pre;transition:opacity .5s,color .5s}
+.typed .tk.raw{color:var(--ink-soft)}
+.typed .tk.drop.struck{text-decoration:line-through;text-decoration-color:var(--rec);text-decoration-thickness:2px;opacity:.32}
+.typed .tk.gone{display:none}
+@media(max-width:640px){.demo-row{flex-direction:column;align-items:flex-start;gap:8px}#heroWave{width:160px;height:44px}}
+
+/* ---------- section scaffolding ---------- */
+section.block{padding:clamp(70px,11vh,130px) 0;position:relative;scroll-margin-top:64px}
+.sec-eyebrow{display:flex;align-items:baseline;gap:16px;margin-bottom:18px}
+.sec-eyebrow .num{font-family:var(--serif);font-style:italic;font-size:1.15rem;color:var(--rec-deep)}
+.sec-eyebrow .tag{font-size:12.5px;letter-spacing:.26em;text-transform:uppercase;font-weight:700;color:var(--ink-soft)}
+h2.sec-title{
+  font-family:var(--serif);font-weight:380;font-size:clamp(2rem,4.6vw,3.6rem);
+  line-height:1.04;letter-spacing:-.015em;margin:0 0 18px;max-width:22ch;
+  font-variation-settings:'opsz' 100,'SOFT' 40,'WONK' 1;
+}
+.sec-lede{color:var(--ink-soft);max-width:60ch;font-size:1.08rem;margin:0}
+
+/* waveform divider */
+.divider{display:flex;justify-content:center;padding:6px 0}
+.divider svg{height:34px;width:auto;opacity:.85}
+
+/* ---------- how it works (dark) ---------- */
+.night{background:var(--night);color:var(--night-text)}
+.night .sec-eyebrow .tag{color:var(--night-soft)}
+.night .sec-eyebrow .num{color:var(--gold)}
+.night h2.sec-title{color:var(--night-text)}
+.night .sec-lede{color:var(--night-soft)}
+.pipeline{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(18px,3vw,34px);margin-top:56px;position:relative}
+.step{position:relative;padding-top:8px}
+.step .step-num{font-family:var(--serif);font-style:italic;color:var(--gold);font-size:1rem;margin-bottom:14px}
+.step .art{height:96px;display:flex;align-items:center;margin-bottom:18px}
+.step .art svg{height:96px;width:auto;max-width:100%}
+.step h3{font-family:var(--serif);font-weight:500;font-size:1.35rem;margin:0 0 8px;letter-spacing:.005em}
+.step p{color:var(--night-soft);font-size:.97rem;margin:0;line-height:1.55}
+.step p b{color:var(--night-text);font-weight:600}
+@media(max-width:900px){.pipeline{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.pipeline{grid-template-columns:1fr}}
+
+/* before/after refinement plate */
+.refine-plate{
+  margin-top:64px;background:var(--night-2);border:1px solid var(--night-line);
+  border-radius:14px;padding:clamp(24px,4vw,44px);
+  display:grid;grid-template-columns:1fr auto 1fr;gap:clamp(18px,3vw,36px);align-items:center;
+}
+.refine-plate .col h4{
+  font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;
+  color:var(--night-soft);margin:0 0 14px;display:flex;align-items:center;gap:9px;
+}
+.refine-plate .col h4 .dotp{width:8px;height:8px;border-radius:50%;background:var(--rec)}
+.refine-plate .col h4 .dotg{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.refine-raw{font-family:var(--mono);font-size:clamp(.95rem,1.4vw,1.08rem);line-height:1.75;color:var(--night-soft)}
+.refine-raw .x{
+  text-decoration:line-through;text-decoration-color:transparent;text-decoration-thickness:2px;
+  transition:opacity .5s,text-decoration-color .4s;transition-delay:calc(var(--i,0)*.3s);
+}
+.refine-plate.go .x{text-decoration-color:var(--rec);opacity:.45}
+.refine-out{
+  font-family:var(--serif);font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.45;color:var(--night-text);
+  font-variation-settings:'opsz' 60,'SOFT' 40;
+  opacity:0;transform:translateY(10px);transition:opacity .8s 1.9s,transform .8s 1.9s cubic-bezier(.2,.7,.2,1);
+}
+.refine-plate.go .refine-out{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .refine-raw .x,.refine-out{transition:none}
+}
+.refine-arrow{color:var(--gold)}
+.refine-arrow svg{width:44px;height:30px}
+@media(max-width:760px){.refine-plate{grid-template-columns:1fr}.refine-arrow{transform:rotate(90deg);justify-self:center}}
+
+/* ---------- features ---------- */
+.feat-row{
+  display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(28px,5vw,72px);
+  align-items:center;padding:clamp(44px,7vh,84px) 0;
+}
+.feat-row.flip{grid-template-columns:1.1fr 1fr}
+.feat-row.flip .feat-copy{order:2}
+.feat-row.flip .feat-media{order:1}
+@media(max-width:860px){.feat-row,.feat-row.flip{grid-template-columns:1fr}.feat-row.flip .feat-copy{order:1}.feat-row.flip .feat-media{order:2}}
+.feat-kicker{font-size:12px;letter-spacing:.26em;text-transform:uppercase;font-weight:700;color:var(--rec-deep);margin-bottom:12px}
+.feat-row h3{
+  font-family:var(--serif);font-weight:420;font-size:clamp(1.65rem,3vw,2.4rem);
+  line-height:1.08;margin:0 0 16px;letter-spacing:-.01em;
+  font-variation-settings:'opsz' 90,'SOFT' 40,'WONK' 1;
+}
+.feat-row h3 em{font-style:italic;color:var(--rec-deep)}
+.feat-row p{color:var(--ink-soft);margin:0 0 14px;max-width:52ch}
+.feat-row p b,.feat-row li b{color:var(--ink);font-weight:600}
+.feat-list{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.feat-list li{position:relative;padding-left:30px;color:var(--ink-soft);font-size:.99rem}
+.feat-list li::before{
+  content:"";position:absolute;left:2px;top:7px;width:15px;height:11px;
+  background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 11'%3E%3Cpath d='M1.2 6.1c1.8 1.5 3 2.8 4 4 2-3.7 4.6-6.7 8.6-9.3' fill='none' stroke='%239e2f16' stroke-width='2.1' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.plate-frame{
+  background:#100e0a;border-radius:16px;padding:10px;
+  border:1px solid var(--line);
+  box-shadow:0 24px 48px -22px var(--shadow),0 6px 16px -8px var(--shadow);
+  transform:rotate(var(--tilt,0deg));
+  transition:transform .5s cubic-bezier(.2,.8,.2,1),box-shadow .5s;
+}
+.plate-frame:hover{transform:rotate(0deg) translateY(-5px);box-shadow:0 34px 60px -24px var(--shadow),0 10px 22px -8px var(--shadow)}
+.plate-clip{overflow:hidden;border-radius:9px}
+.plate-frame img{border-radius:9px;width:100%;height:auto;transform:scale(1.05)}
+.plate-cap{
+  margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--ink-soft);
+  display:flex;gap:10px;align-items:baseline;letter-spacing:.02em;
+}
+.plate-cap .fig{color:var(--rec-deep);font-weight:500;white-space:nowrap}
+
+/* small features grid */
+.smalls{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,2.6vw,30px);margin-top:26px}
+@media(max-width:900px){.smalls{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.smalls{grid-template-columns:1fr}}
+.small{
+  border-top:1.5px solid var(--line);padding-top:18px;
+  transition:border-color .3s;
+}
+.small:hover{border-top-color:var(--rec)}
+.small h4{font-family:var(--serif);font-weight:500;font-size:1.12rem;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.small h4 svg{width:22px;height:22px;flex:none;color:var(--rec-deep)}
+.small p{font-size:.92rem;color:var(--ink-soft);margin:0;line-height:1.55}
+.small p code{font-family:var(--mono);font-size:.86em;background:var(--paper-deep);padding:1px 5px;border-radius:4px}
+
+/* ---------- demo video ---------- */
+.video-shell{position:relative;margin-top:48px;border-radius:16px;overflow:hidden;background:#0d0b08;border:1px solid var(--line);box-shadow:0 30px 60px -26px var(--shadow);aspect-ratio:16/9}
+.video-shell iframe,.video-shell img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+.video-shell button.play{
+  position:absolute;inset:0;width:100%;height:100%;background:rgba(24,21,16,.18);
+  border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .3s;
+}
+.video-shell button.play:hover{background:rgba(24,21,16,.32)}
+.video-shell .play-badge{
+  width:86px;height:86px;border-radius:50%;background:var(--rec);color:#fdf8ec;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 14px 34px -8px rgba(0,0,0,.5);
+  transition:transform .3s cubic-bezier(.2,.8,.2,1);
+}
+.video-shell button.play:hover .play-badge{transform:scale(1.08)}
+.play-badge svg{width:30px;height:30px;margin-left:5px}
+
+/* ---------- install ---------- */
+.install-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:clamp(24px,4vw,48px);margin-top:52px;align-items:start}
+@media(max-width:860px){.install-grid{grid-template-columns:1fr}}
+.terminal{
+  background:var(--night);border-radius:14px;overflow:hidden;
+  border:1px solid var(--night-line);box-shadow:0 26px 54px -26px var(--shadow);
+}
+.terminal .bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--night-line)}
+.terminal .bar i{width:11px;height:11px;border-radius:50%;display:block}
+.terminal .bar i:nth-child(1){background:#e0604f}
+.terminal .bar i:nth-child(2){background:#d9a53f}
+.terminal .bar i:nth-child(3){background:#6fa85e}
+.terminal .bar span{margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--night-soft)}
+.terminal .body{padding:22px 22px 24px;font-family:var(--mono);font-size:14.5px;line-height:2.1;color:var(--night-text)}
+@media(max-width:480px){.terminal .body{font-size:12.5px;padding:16px 14px 18px}}
+.cmdline{display:flex;align-items:center;gap:12px}
+.cmdline .p{color:var(--gold);user-select:none}
+.cmdline code{flex:1;color:var(--night-text)}
+.cmdline .comment{color:var(--night-soft)}
+.copy-btn{
+  font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--night-soft);background:transparent;border:1.5px solid var(--night-line);
+  border-radius:20px;padding:4px 12px;cursor:pointer;transition:color .25s,border-color .25s,background .25s;
+}
+.copy-btn:hover{color:var(--night-text);border-color:var(--night-soft)}
+.copy-btn.done{color:var(--gold);border-color:var(--gold)}
+.install-alt h3{font-family:var(--serif);font-weight:500;font-size:1.3rem;margin:0 0 10px}
+.install-alt p{color:var(--ink-soft);font-size:.97rem;margin:0 0 18px}
+.install-alt .or{
+  display:flex;align-items:center;gap:14px;margin:26px 0;
+  font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;font-weight:700;color:var(--ink-soft);
+}
+.install-alt .or::before,.install-alt .or::after{content:"";height:1.5px;background:var(--line);flex:1}
+.reqs{margin-top:56px;border-top:1.5px solid var(--line);padding-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(18px,3vw,34px)}
+@media(max-width:760px){.reqs{grid-template-columns:1fr}}
+.req h4{font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:var(--rec-deep);margin:0 0 8px}
+.req p{font-size:.95rem;color:var(--ink-soft);margin:0}
+.req p a{text-decoration-color:var(--line)}
+
+/* ---------- privacy strip ---------- */
+.privacy{background:var(--paper-deep);border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.privacy .inner{display:grid;grid-template-columns:auto 1fr;gap:clamp(24px,4vw,56px);align-items:center;padding-top:clamp(44px,7vh,72px);padding-bottom:clamp(44px,7vh,72px)}
+@media(max-width:760px){.privacy .inner{grid-template-columns:1fr}}
+.privacy h3{font-family:var(--serif);font-weight:420;font-size:clamp(1.5rem,2.6vw,2.1rem);margin:0;max-width:14ch;line-height:1.15;font-variation-settings:'opsz' 90,'SOFT' 40}
+.privacy ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;font-size:.97rem;color:var(--ink-soft)}
+@media(max-width:560px){.privacy ul{grid-template-columns:1fr}}
+.privacy li{position:relative;padding-left:26px}
+.privacy li::before{content:"";position:absolute;left:0;top:8px;width:12px;height:12px;border-radius:50%;border:2.5px solid var(--rec-deep)}
+.privacy li b{color:var(--ink)}
+
+/* ---------- footer ---------- */
+footer{padding:56px 0 46px}
+.foot{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between;color:var(--ink-soft);font-size:14px}
+.foot .brand-line{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:16px;color:var(--ink)}
+.foot .brand-line svg{width:22px;height:22px}
+.foot nav{display:flex;gap:22px}
+.foot a{text-decoration-color:var(--line)}
+.foot .credit em{font-family:var(--serif);font-style:italic}
+</style>
+</head>
+<body>
+
+<!-- ================= topbar ================= -->
+<header class="topbar" id="topbar">
+  <a class="brandmark" href="#top" aria-label="Dictify home">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="3" y="14" width="3" height="6" rx="1.5" fill="var(--rec)"/>
+      <rect x="8" y="9" width="3" height="15" rx="1.5" fill="currentColor"/>
+      <rect x="13" y="4" width="3" height="24" rx="1.5" fill="var(--rec)"/>
+      <rect x="18" y="10" width="3" height="13" rx="1.5" fill="currentColor"/>
+      <rect x="23" y="13" width="3" height="7" rx="1.5" fill="currentColor"/>
+    </svg>
+    Dictify
+  </a>
+  <nav class="topnav" aria-label="Primary">
+    <a href="#how">How it works</a>
+    <a href="#features">Features</a>
+    <a href="#demo">Demo</a>
+    <a class="keep" href="#install">Install</a>
+    <a class="gh keep" href="https://github.com/aletisunil/Dictify" target="_blank" rel="noopener">
+      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+      GitHub
+    </a>
+  </nav>
+</header>
+
+<!-- ================= hero ================= -->
+<main id="top">
+<section class="hero">
+  <canvas id="motes" aria-hidden="true"></canvas>
+  <div class="hero-art" aria-hidden="true">
+    <svg viewBox="0 0 380 300" fill="none">
+      <!-- sound rings -->
+      <circle cx="190" cy="158" r="64" stroke="var(--line)" stroke-width="1.6" stroke-dasharray="3 7" opacity=".65"/>
+      <circle cx="190" cy="158" r="96" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 9" opacity=".45"/>
+      <circle cx="190" cy="158" r="128" stroke="var(--line)" stroke-width="1.4" stroke-dasharray="3 11" opacity=".3"/>
+      <!-- annotation -->
+      <text x="26" y="38" font-family="Fraunces" font-style="italic" font-size="19" fill="var(--ink-soft)" transform="rotate(-4 26 38)">the only UI you'll see</text>
+      <path d="M118 52 C168 62 196 84 196 122" stroke="var(--ink-soft)" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1 6"/>
+      <path d="M190 112l6 12 8-9" stroke="var(--ink-soft)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <!-- floating pill (double pen pass for hand feel) -->
+      <g class="pill-g">
+        <rect x="112" y="136" width="156" height="44" rx="22" fill="var(--night)" transform="rotate(-.8 190 158)"/>
+        <rect x="112" y="136" width="156" height="44" rx="22" stroke="var(--ink)" stroke-width="2" opacity=".9" transform="rotate(-.8 190 158)"/>
+        <rect x="110.5" y="137.5" width="158" height="43" rx="21.5" stroke="var(--ink-soft)" stroke-width="1.1" opacity=".4" transform="rotate(.6 190 158)"/>
+        <circle cx="134" cy="158" r="5" fill="var(--rec)"/>
+        <g stroke="var(--night-text)" stroke-width="2.6" stroke-linecap="round" transform="rotate(-.8 190 158)">
+          <path d="M152 154v8"/><path d="M159 149v18"/><path d="M166 144v27"/><path d="M173 151v14"/><path d="M180 146v23"/><path d="M187 153v10"/><path d="M194 148v20"/><path d="M201 155v6"/>
+        </g>
+        <text x="216" y="163" font-family="JetBrains Mono" font-size="13" fill="var(--night-soft)" transform="rotate(-.8 190 158)">0:07</text>
+      </g>
+    </svg>
+  </div>
+  <div class="wrap">
+    <div class="hero-eyebrow"><span class="dash"></span>Free &amp; open-source dictation for macOS</div>
+    <h1 class="hero-title">Hold <kbd>fn</kbd>. Speak.<br>Get <em>polished</em> text.</h1>
+    <p class="hero-lede">
+      Dictify is a native macOS app that turns speech into clean, punctuated text and types it
+      straight into whatever app you're focused on. <b>Groq Whisper</b> transcribes;
+      <b>GPT-OSS</b> strips the ums, resolves your backtracks, and punctuates - on the fly.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="https://github.com/aletisunil/Dictify/releases/latest" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></svg>
+        Download for macOS
+      </a>
+      <a class="btn btn-ghost" href="https://github.com/aletisunil/Dictify" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        View on GitHub
+      </a>
+    </div>
+    <p class="hero-fine">MIT licensed · macOS 14+ · or <a href="#install">install with Homebrew</a></p>
+
+    <div class="dictation-line" aria-hidden="true">
+      <div class="label"><span class="rec-dot"></span>Live dictation</div>
+      <div class="demo-row">
+        <canvas id="heroWave" width="400" height="128"></canvas>
+        <div class="typed" id="typedOut"><span class="caret"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider wrap" aria-hidden="true"><svg id="div1" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+<!-- ================= how it works ================= -->
+<section class="block night" id="how">
+  <div class="wrap">
+    <div class="sec-eyebrow rv"><span class="num">01</span><span class="tag">How it works</span></div>
+    <h2 class="sec-title rv">From breath to <em style="font-style:italic;color:var(--gold)">finished sentence</em>, in one hold</h2>
+    <p class="sec-lede rv">No windows to focus, no modes to switch. A minimal floating indicator at the bottom of the
+    screen shows recording state and elapsed time - the rest happens on its own.</p>
+
+    <div class="pipeline">
+      <div class="step rv">
+        <div class="step-num">i.</div>
+        <div class="art">
+          <svg viewBox="0 0 120 90" fill="none" aria-hidden="true">
+            <rect x="18" y="16" width="60" height="52" rx="12" stroke="var(--night-soft)" stroke-width="2.5"/>
+            <rect x="24" y="21" width="60" height="52" rx="12" fill="var(--night-2)" stroke="var(--night-text)" stroke-width="2.5"/>
+            <text x="54" y="53" text-anchor="middle" font-family="Karla" font-weight="700" font-size="17" fill="var(--night-text)">fn</text>
+            <path d="M97 30c6 4 9 9 9 16s-3 12-9 16" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M92 38c3 2 5 5 5 8s-2 6-5 8" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h3>Hold &amp; speak</h3>
+        <p>Hold <b>fn</b> - or any shortcut, or the middle mouse button - and talk. The audio engine is <b>prewarmed</b>, so recording starts the instant you press.</p>
+      </div>
+      <div class="step rv">
+        <div class="step-num">ii.</div>
+        <div class="art">
+          <svg viewBox="0 0 120 90" fill="none" aria-hidden="true">
+            <g stroke="var(--night-text)" stroke-width="2.5" stroke-linecap="round">
+              <path d="M10 43v4"/><path d="M17 37v16"/><path d="M24 29v32"/><path d="M31 22v46"/><path d="M38 33v24"/><path d="M45 40v10"/>
+            </g>
+            <path d="M53 45h10" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="2 5"/>
+            <g font-family="Karla" font-size="12.5" fill="var(--night-soft)">
+              <text x="70" y="41">meet at</text>
+              <text x="70" y="57">three…</text>
+            </g>
+          </svg>
+        </div>
+        <h3>Whisper transcribes</h3>
+        <p>Audio goes to <b>Groq Whisper</b>, primed with your personal dictionary so your names and terms come back right.</p>
+      </div>
+      <div class="step rv">
+        <div class="step-num">iii.</div>
+        <div class="art">
+          <svg viewBox="0 0 120 90" fill="none" aria-hidden="true">
+            <text x="12" y="30" font-family="JetBrains Mono" font-size="13" fill="var(--night-soft)">um, so…</text>
+            <path d="M10 26 C28 23 48 25 72 26" stroke="var(--rec)" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M84 22 C96 32 94 46 78 56" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M87 50l-9 7 11 2" fill="none" stroke="var(--gold)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="12" y="72" font-family="Fraunces" font-style="italic" font-size="16" fill="var(--night-text)">Meet at 3.</text>
+          </svg>
+        </div>
+        <h3>GPT-OSS polishes</h3>
+        <p>Fillers gone, self-corrections resolved, punctuation added - in a <b>tone matched to the app</b> you're in. Pick <b>Quality</b> (120b) or <b>Fast</b> (20b).</p>
+      </div>
+      <div class="step rv">
+        <div class="step-num">iv.</div>
+        <div class="art">
+          <svg viewBox="0 0 120 90" fill="none" aria-hidden="true">
+            <rect x="12" y="24" width="96" height="42" rx="8" stroke="var(--night-soft)" stroke-width="2.5"/>
+            <text x="24" y="50" font-family="Fraunces" font-size="15" fill="var(--night-text)">Meet at 3.</text>
+            <path d="M96 34v22" stroke="var(--rec)" stroke-width="2.5" stroke-linecap="round">
+              <animate attributeName="opacity" values="1;0;1" dur="1.2s" repeatCount="indefinite"/>
+            </path>
+          </svg>
+        </div>
+        <h3>Lands at your caret</h3>
+        <p>Typed directly into the focused field via macOS <b>Accessibility APIs</b> - with a paste fallback for read-only fields.</p>
+      </div>
+    </div>
+
+    <div class="refine-plate rv" role="img" aria-label="Example: raw transcription cleaned up by AI refinement">
+      <div class="col">
+        <h4><span class="dotp"></span>What you said</h4>
+        <div class="refine-raw">"<span class="x">um, so</span> meet at two <span class="x">- actually</span> <span class="x">no,</span> three, and <span class="x">uh</span> bring the deck <span class="x">i guess</span>"</div>
+      </div>
+      <div class="refine-arrow" aria-hidden="true">
+        <svg viewBox="0 0 44 30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 15 C14 8 28 8 38 15"/><path d="M32 8l7 7-9 3"/></svg>
+      </div>
+      <div class="col">
+        <h4><span class="dotg"></span>What gets typed</h4>
+        <div class="refine-out">Meet at three, and bring the deck.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= features ================= -->
+<section class="block" id="features">
+  <div class="wrap">
+    <div class="sec-eyebrow rv"><span class="num">02</span><span class="tag">Features</span></div>
+    <h2 class="sec-title rv">Everything a <em style="font-style:italic;color:var(--rec-deep)">writing tool</em> should do when you'd rather talk</h2>
+    <p class="sec-lede rv">Dictify stays out of the way - a menu bar icon, a hotkey, a floating pill.
+    Underneath, there's a full toolbox.</p>
+
+    <!-- row 1: home -->
+    <div class="feat-row">
+      <div class="feat-copy rv">
+        <div class="feat-kicker">Home base</div>
+        <h3>One home for <em>everything</em></h3>
+        <p>Home, history, dictionary, snippets, and settings live in a single window with a sidebar.
+        The Home tab is a small dashboard of your dictation life.</p>
+        <ul class="feat-list">
+          <li><b>Live stats</b> - session and total words with words-per-minute, current streak, active days, speaking time, peak hour, busiest day.</li>
+          <li><b>Time saved</b> - an estimate of what you'd have spent typing, plus a GitHub-style contribution graph of daily activity.</li>
+          <li><b>Close it whenever.</b> The global hotkey keeps working in the background; a menu bar icon is always there for a quick reopen or quit.</li>
+        </ul>
+      </div>
+      <div class="feat-media rv">
+        <figure style="margin:0">
+          <div class="plate-frame" style="--tilt:-.7deg"><div class="plate-clip"><img src="screenshots/home.png" alt="Dictify Home tab: ready-to-dictate banner, live word and streak statistics, and a contribution graph" loading="lazy" width="1090" height="770"></div></div>
+          <figcaption class="plate-cap"><span class="fig">fig. 1</span>The Home tab - stats, streaks, and time saved.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- row 2: refinement -->
+    <div class="feat-row flip">
+      <div class="feat-copy rv">
+        <div class="feat-kicker">AI refinement</div>
+        <h3>Cleanup that matches <em>where you're typing</em></h3>
+        <p>GPT-OSS cleans up what you actually said: removes "um" / "uh" / "like", resolves
+        self-corrections ("meet at 2, actually 3" becomes "meet at 3"), and adds punctuation.</p>
+        <ul class="feat-list">
+          <li><b>Match tone to the app</b> - polished for email and docs, casual for chat, literal for code editors. Web apps in a browser stay neutral.</li>
+          <li><b>Quality</b> - <code style="font-family:var(--mono);font-size:.86em">openai/gpt-oss-120b</code>, the best cleanup. <b>Fast</b> - <code style="font-family:var(--mono);font-size:.86em">openai/gpt-oss-20b</code>, lower latency.</li>
+          <li><b>Configurable activation</b>: fn, any custom key or combo, or middle mouse - plus a tap-vs-hold threshold you can tune.</li>
+        </ul>
+      </div>
+      <div class="feat-media rv">
+        <figure style="margin:0">
+          <div class="plate-frame" style="--tilt:.7deg"><div class="plate-clip"><img src="screenshots/general1.png" alt="Dictify General settings: activation triggers, tap-vs-hold threshold, refinement model, and match-tone-to-the-app toggle" loading="lazy" width="1982" height="1052"></div></div>
+          <figcaption class="plate-cap"><span class="fig">fig. 2</span>General settings - triggers, refinement model, tone matching.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- row 3: history -->
+    <div class="feat-row">
+      <div class="feat-copy rv">
+        <div class="feat-kicker">History</div>
+        <h3>See exactly <em>what the AI changed</em></h3>
+        <p>Every dictation is saved locally, grouped by day, and searchable across both the raw
+        and the refined text.</p>
+        <ul class="feat-list">
+          <li><b>Word-level diffs</b> - click a refined entry to see each change highlighted, before and after.</li>
+          <li><b>Edit in place</b> - fix a transcription right there, or copy it with one click.</li>
+        </ul>
+      </div>
+      <div class="feat-media rv">
+        <figure style="margin:0">
+          <div class="plate-frame" style="--tilt:-.6deg"><div class="plate-clip"><img src="screenshots/history.png" alt="Dictify History tab: searchable daily transcriptions with word-level before/after diffs of AI changes" loading="lazy" width="1090" height="770"></div></div>
+          <figcaption class="plate-cap"><span class="fig">fig. 3</span>History - a word-level diff of every refinement.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- row 4: snippets -->
+    <div class="feat-row flip">
+      <div class="feat-copy rv">
+        <div class="feat-kicker">Snippets</div>
+        <h3>Say a trigger, <em>paste a paragraph</em></h3>
+        <p>Spoken triggers expand into full text blocks. Say "email sign-off" and get your whole
+        signature, typed where you are.</p>
+        <ul class="feat-list">
+          <li><b>Categories</b> keep them organized - email, contact, general, and yours.</li>
+          <li><b>Variables</b> like <code style="font-family:var(--mono);font-size:.86em">{{date}}</code>, <code style="font-family:var(--mono);font-size:.86em">{{time}}</code>, and <code style="font-family:var(--mono);font-size:.86em">{{clipboard}}</code> fill themselves in.</li>
+        </ul>
+      </div>
+      <div class="feat-media rv">
+        <figure style="margin:0">
+          <div class="plate-frame" style="--tilt:.6deg"><div class="plate-clip"><img src="screenshots/snippets.png" alt="Dictify Snippets tab: spoken triggers organized by category that expand into full text" loading="lazy" width="1090" height="770"></div></div>
+          <figcaption class="plate-cap"><span class="fig">fig. 4</span>Snippets - spoken triggers, organized by category.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- row 5: dictionary -->
+    <div class="feat-row">
+      <div class="feat-copy rv">
+        <div class="feat-kicker">Personal dictionary</div>
+        <h3>Teach it <em>your words</em></h3>
+        <p>Add your custom terms, names, brands, and acronyms - and Dictify stops guessing.</p>
+        <ul class="feat-list">
+          <li><b>Biases recognition</b> - your terms are injected into the Whisper prompt on every request.</li>
+          <li><b>Fixes sound-alikes</b> - GPT-OSS uses the same list to correct clear near-misses during refinement.</li>
+        </ul>
+      </div>
+      <div class="feat-media rv">
+        <figure style="margin:0">
+          <div class="plate-frame" style="--tilt:-.6deg"><div class="plate-clip"><img src="screenshots/dictionary.png" alt="Dictify Dictionary tab: custom terms, names, brands, and acronyms that bias recognition" loading="lazy" width="1092" height="792"></div></div>
+          <figcaption class="plate-cap"><span class="fig">fig. 5</span>The Dictionary tab - your terms, spelled your way.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- row 6: your key -->
+    <div class="feat-row flip">
+      <div class="feat-copy rv">
+        <div class="feat-kicker">Bring your own key</div>
+        <h3>Your Groq key, <em>in the Keychain</em>, verified in a click</h3>
+        <p>Paste your key once - Dictify stores it encrypted in the macOS Keychain and verifies it with a
+        one-click <b>Test Connection</b>. The models in use are shown right in the API tab, and the
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">free tier</a> is enough for typical personal use.</p>
+        <ul class="feat-list">
+          <li><b>Never on disk in plaintext.</b> Keychain-encrypted, always.</li>
+          <li><b>No middleman.</b> Your audio goes only to Groq's API - nowhere else.</li>
+        </ul>
+      </div>
+      <div class="feat-media rv">
+        <figure style="margin:0">
+          <div class="plate-frame" style="--tilt:.6deg"><div class="plate-clip"><img src="screenshots/api.png" alt="Dictify API settings: Groq API key stored in Keychain with Test Connection button" loading="lazy" width="1090" height="770"></div></div>
+          <figcaption class="plate-cap"><span class="fig">fig. 6</span>The API tab - your key, your models, one test button.</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <!-- the rest -->
+    <div class="sec-eyebrow rv" style="margin-top:34px"><span class="num">&amp;</span><span class="tag">The rest of the toolbox</span></div>
+    <div class="smalls">
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6"/><path d="M14 9v6"/></svg>Pause media while dictating</h4>
+        <p>Playing audio or video is paused when you start dictating and resumed after - your music never bleeds into a recording.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" stroke="none"/></svg>Appearance</h4>
+        <p>Follow the system look, or force <b>Light</b> (Dictify's cream palette) or <b>Dark</b>.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 5c2.5-1.6 5.5-1.6 8 0 2 1.3 4 1.5 6 .6v8.8c-2 .9-4 .7-6-.6-2.5-1.6-5.5-1.6-8 0Z"/></svg>Guided onboarding</h4>
+        <p>First launch walks you through permissions; replay the welcome tour anytime from General settings.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg>Microphone selection</h4>
+        <p>Record from any input device you pick, or follow the system default automatically.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9 9 0 0 1 0 14"/></svg>Sound &amp; visuals</h4>
+        <p>Optional start/stop tones and an elapsed-time readout on the floating indicator, so you always know it's listening.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>Optional Dock presence</h4>
+        <p>Run as a menu-bar-only app or show in the Dock - your call. <b>Launch at login</b> is one toggle away.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Direct insertion</h4>
+        <p>Types into any text field via Accessibility APIs; falls back to paste when a field is read-only.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-9L8 4H5a2 2 0 0 0-2 2Z"/></svg>Local-first storage</h4>
+        <p>Dictionary, snippets, and history live on your Mac in <code>~/Library/Application Support/Dictify/</code>.</p>
+      </div>
+      <div class="small rv">
+        <h4><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 15h6"/><path d="M9 11h2"/></svg>Redacted diagnostics</h4>
+        <p>Copy or email recent logs to the developer in one click - always scrubbed of API keys and dictated text.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider wrap" aria-hidden="true"><svg id="div2" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+<!-- ================= demo ================= -->
+<section class="block" id="demo" style="padding-top:clamp(40px,6vh,70px)">
+  <div class="wrap">
+    <div class="sec-eyebrow rv"><span class="num">03</span><span class="tag">See it in action</span></div>
+    <h2 class="sec-title rv">One hold, <em style="font-style:italic;color:var(--rec-deep)">zero typing</em></h2>
+    <p class="sec-lede rv">Watch a full round trip: hold, speak, release - and clean text lands in the app.</p>
+    <div class="video-shell rv" id="videoShell">
+      <img src="https://img.youtube.com/vi/uoDtB8owK8Q/maxresdefault.jpg" alt="Dictify demo video thumbnail" loading="lazy">
+      <button class="play" type="button" aria-label="Play the Dictify demo video">
+        <span class="play-badge">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.8v16.4c0 .8.9 1.3 1.6.9l13-8.2c.6-.4.6-1.4 0-1.8l-13-8.2c-.7-.4-1.6.1-1.6.9Z"/></svg>
+        </span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div class="divider wrap" aria-hidden="true"><svg id="div3" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+<!-- ================= install ================= -->
+<section class="block" id="install" style="padding-top:clamp(40px,6vh,70px)">
+  <div class="wrap">
+    <div class="sec-eyebrow rv"><span class="num">04</span><span class="tag">Install</span></div>
+    <h2 class="sec-title rv">In your menu bar in <em style="font-style:italic;color:var(--rec-deep)">under a minute</em></h2>
+    <p class="sec-lede rv">Homebrew if you live in the terminal, a signed &amp; notarized DMG if you don't.</p>
+
+    <div class="install-grid">
+      <div class="rv">
+        <div class="terminal">
+          <div class="bar" aria-hidden="true"><i></i><i></i><i></i><span>zsh - Terminal</span></div>
+          <div class="body">
+            <div class="cmdline"><span class="p">$</span><code id="cmd1">brew tap aletisunil/tap</code><button class="copy-btn" data-copy="brew tap aletisunil/tap" type="button">Copy</button></div>
+            <div class="cmdline"><span class="p">$</span><code id="cmd2">brew install --cask dictify</code><button class="copy-btn" data-copy="brew install --cask dictify" type="button">Copy</button></div>
+            <div class="cmdline"><span class="p">&nbsp;</span><code class="comment"># later, to stay current:</code></div>
+            <div class="cmdline"><span class="p">$</span><code id="cmd3">brew upgrade --cask dictify</code><button class="copy-btn" data-copy="brew upgrade --cask dictify" type="button">Copy</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="install-alt rv">
+        <h3>Prefer a download?</h3>
+        <p>Grab the latest signed, notarized <code style="font-family:var(--mono);font-size:.9em">Dictify.dmg</code>, drag the app to Applications, and launch.</p>
+        <a class="btn btn-primary" href="https://github.com/aletisunil/Dictify/releases/latest" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 19h16"/></svg>
+          Download the DMG
+        </a>
+        <div class="or">or</div>
+        <h3>Build from source</h3>
+        <p>Open <code style="font-family:var(--mono);font-size:.9em">Dictify.xcodeproj</code> in Xcode and press ⌘R.
+        The whole app is MIT-licensed on <a href="https://github.com/aletisunil/Dictify" target="_blank" rel="noopener">GitHub</a>.</p>
+      </div>
+    </div>
+
+    <div class="reqs rv">
+      <div class="req">
+        <h4>macOS 14+</h4>
+        <p>Sonoma or later, on any Mac.</p>
+      </div>
+      <div class="req">
+        <h4>A Groq API key</h4>
+        <p>Free from <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com</a> - the free tier covers typical personal use.</p>
+      </div>
+      <div class="req">
+        <h4>Two permissions</h4>
+        <p>Microphone and Accessibility - Dictify walks you through both on first launch.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= privacy ================= -->
+<section class="privacy">
+  <div class="wrap inner">
+    <h3 class="rv">Private by design, not by promise.</h3>
+    <ul>
+      <li class="rv"><b>No analytics, no telemetry.</b> Audio goes to Groq's API for transcription - and nowhere else.</li>
+      <li class="rv"><b>Keychain-encrypted key.</b> Your Groq key never touches disk in plaintext.</li>
+      <li class="rv"><b>Local-first.</b> Dictionary, snippets, and history are plain JSON on your Mac.</li>
+      <li class="rv"><b>Honest manifest.</b> A privacy manifest declares exactly which system APIs it touches, and why.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<!-- ================= footer ================= -->
+<footer>
+  <div class="wrap foot">
+    <div class="brand-line">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="3" y="14" width="3" height="6" rx="1.5" fill="var(--rec)"/>
+        <rect x="8" y="9" width="3" height="15" rx="1.5" fill="currentColor"/>
+        <rect x="13" y="4" width="3" height="24" rx="1.5" fill="var(--rec)"/>
+        <rect x="18" y="10" width="3" height="13" rx="1.5" fill="currentColor"/>
+        <rect x="23" y="13" width="3" height="7" rx="1.5" fill="currentColor"/>
+      </svg>
+      Dictify
+    </div>
+    <nav aria-label="Footer">
+      <a href="https://github.com/aletisunil/Dictify" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/aletisunil/Dictify/releases/latest" target="_blank" rel="noopener">Releases</a>
+      <a href="https://github.com/aletisunil/Dictify/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+    </nav>
+    <div class="credit">© Sunil Aleti</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- topbar stuck ---------- */
+const topbar = document.getElementById('topbar');
+addEventListener('scroll', () => topbar.classList.toggle('stuck', scrollY > 30), {passive:true});
+
+/* ---------- reveal on scroll ---------- */
+const io = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
+}, {threshold:.12, rootMargin:'0px 0px -40px 0px'});
+document.querySelectorAll('.rv').forEach((el,i) => { el.style.transitionDelay = (i%4)*60+'ms'; io.observe(el); });
+
+/* ---------- waveform dividers ---------- */
+function makeDivider(id, color){
+  const svg = document.getElementById(id);
+  if(!svg) return;
+  const W=420, H=34, mid=H/2, bars=64;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  let d='';
+  for(let i=0;i<bars;i++){
+    const x = 6 + i*(W-12)/bars;
+    const env = Math.exp(-Math.pow((i-bars/2)/(bars/3),2));
+    const h = Math.max(1.2, env*(6+Math.random()*10));
+    d += `<rect x="${x.toFixed(1)}" y="${(mid-h).toFixed(1)}" width="2.3" height="${(h*2).toFixed(1)}" rx="1.1" fill="${color}" opacity="${(0.35+env*0.65).toFixed(2)}"/>`;
+  }
+  svg.innerHTML = d;
+}
+makeDivider('div1','#9e2f16');
+makeDivider('div2','#6b6046');
+makeDivider('div3','#9e2f16');
+
+/* ---------- hero: wave canvas + refine typing ---------- */
+const canvas = document.getElementById('heroWave');
+const ctx = canvas.getContext('2d');
+let waveActive = false, waveT = 0;
+function sizeCanvas(){
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width * devicePixelRatio;
+  canvas.height = r.height * devicePixelRatio;
+}
+sizeCanvas(); addEventListener('resize', sizeCanvas);
+
+let waveEnv = 0; // eased 0..1 between idle and speaking
+function drawWave(){
+  const w = canvas.width, h = canvas.height, mid = h/2;
+  ctx.clearRect(0,0,w,h);
+  waveEnv += ((waveActive ? 1 : 0) - waveEnv) * 0.07;
+  const bars = 34, gap = w/bars;
+  // lerp idle sand -> recording red
+  const c0=[183,168,135], c1=[201,63,34];
+  const col = c0.map((v,k)=>Math.round(v+(c1[k]-v)*waveEnv));
+  ctx.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
+  for(let i=0;i<bars;i++){
+    const x = i*gap + gap/2;
+    const speak = 0.5
+      + 0.3*Math.sin(waveT*0.11 + i*0.93)
+      + 0.2*Math.sin(waveT*0.23 + i*1.71 + 2)
+      + 0.12*Math.sin(waveT*0.047 + i*0.35);
+    const idle = 0.10 + 0.05*Math.sin(waveT*0.05 + i*0.8);
+    const amp = idle + (Math.max(.12, speak) - idle) * waveEnv;
+    const bh = Math.max(1.6*devicePixelRatio, amp * h * 0.44);
+    const bw = Math.max(2*devicePixelRatio, gap*0.42);
+    roundRect(ctx, x-bw/2, mid-bh, bw, bh*2, bw/2);
+  }
+  waveT++;
+  requestAnimationFrame(drawWave);
+}
+function roundRect(c,x,y,w,h,r){ c.beginPath(); c.roundRect(x,y,w,h,r); c.fill(); }
+
+/* sentences: tokens [text, action] where action: k=keep, d=drop, r:replacement */
+const SENTENCES = [
+  [["um, ","d"],["so ","d"],["meet ","r","Meet "],["at ","k"],["two - ","d"],["actually ","d"],["three ","r","three, "],["and ","k"],["uh ","d"],["bring ","k"],["the ","k"],["deck","r","deck."]],
+  [["uh, ","d"],["can ","r","Can "],["you ","k"],["send ","k"],["me ","k"],["the ","k"],["deck ","k"],["like ","d"],["today","r","today?"]],
+  [["thanks ","r","Thanks "],["for ","k"],["the ","k"],["intro ","r","intro - "],["um, ","d"],["moving ","k"],["you ","k"],["to ","k"],["bcc","r","BCC."]]
+];
+const typedOut = document.getElementById('typedOut');
+const caret = typedOut.querySelector('.caret');
+let si = 0;
+
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function runSentence(tokens){
+  // clear
+  typedOut.querySelectorAll('.tk').forEach(t=>t.remove());
+  const spans = [];
+  waveActive = true;
+  for(const tk of tokens){
+    const s = document.createElement('span');
+    s.className = 'tk raw' + (tk[1]==='d' ? ' drop' : '');
+    s.textContent = tk[0];
+    typedOut.insertBefore(s, caret);
+    spans.push([s, tk]);
+    await sleep(170 + Math.random()*160);
+  }
+  waveActive = false;
+  await sleep(500);
+  // refine: strike drops
+  for(const [s,tk] of spans){ if(tk[1]==='d') s.classList.add('struck'); }
+  await sleep(750);
+  // collapse drops, swap replacements, ink darkens
+  for(const [s,tk] of spans){
+    if(tk[1]==='d'){ s.classList.add('gone'); }
+    else { if(tk[1]==='r') s.textContent = tk[2]; s.classList.remove('raw'); }
+  }
+  await sleep(2600);
+  // fade out
+  typedOut.querySelectorAll('.tk').forEach(t=>{ t.style.opacity='0'; });
+  await sleep(550);
+}
+
+async function loopDemo(){
+  if(prefersReduced){
+    // static final state
+    const finals = ["Meet at three, and bring the deck.","Can you send me the deck today?","Thanks for the intro - moving you to BCC."];
+    const s = document.createElement('span');
+    s.className='tk'; s.textContent = finals[0];
+    typedOut.insertBefore(s, caret);
+    return;
+  }
+  drawWave();
+  for(;;){ await runSentence(SENTENCES[si % SENTENCES.length]); si++; }
+}
+loopDemo();
+
+/* ---------- hero atmosphere: drifting sound motes + parallax ---------- */
+const hero = document.querySelector('.hero');
+const heroArt = document.querySelector('.hero-art');
+if(!prefersReduced){
+  const mc = document.getElementById('motes');
+  const mctx = mc.getContext('2d');
+  let motes = [];
+  function sizeMotes(){
+    mc.width = hero.offsetWidth * devicePixelRatio;
+    mc.height = hero.offsetHeight * devicePixelRatio;
+    const n = Math.round(mc.width / devicePixelRatio / 90);
+    motes = Array.from({length:n}, () => ({
+      x: Math.random()*mc.width, y: Math.random()*mc.height,
+      r: (1+Math.random()*1.6)*devicePixelRatio,
+      vy: (0.08+Math.random()*0.18)*devicePixelRatio,
+      ph: Math.random()*Math.PI*2, sp: 0.004+Math.random()*0.006,
+      o: 0.14+Math.random()*0.2
+    }));
+  }
+  sizeMotes(); addEventListener('resize', sizeMotes);
+  (function drawMotes(){
+    mctx.clearRect(0,0,mc.width,mc.height);
+    for(const m of motes){
+      m.y -= m.vy; m.ph += m.sp;
+      const x = m.x + Math.sin(m.ph)*14*devicePixelRatio;
+      if(m.y < -6){ m.y = mc.height+6; m.x = Math.random()*mc.width; }
+      mctx.beginPath();
+      mctx.arc(x, m.y, m.r, 0, Math.PI*2);
+      mctx.fillStyle = `rgba(107,96,70,${m.o})`;
+      mctx.fill();
+    }
+    requestAnimationFrame(drawMotes);
+  })();
+  // gentle parallax on the pill illustration
+  if(heroArt){
+    let tx=0, ty=0, cx=0, cy=0;
+    hero.addEventListener('mousemove', e=>{
+      const r = hero.getBoundingClientRect();
+      tx = ((e.clientX - r.left)/r.width - .5) * -14;
+      ty = ((e.clientY - r.top)/r.height - .5) * -10;
+    });
+    hero.addEventListener('mouseleave', ()=>{ tx=0; ty=0; });
+    (function ease(){
+      cx += (tx-cx)*0.06; cy += (ty-cy)*0.06;
+      heroArt.style.transform = `translate(${cx.toFixed(2)}px,${cy.toFixed(2)}px)`;
+      requestAnimationFrame(ease);
+    })();
+  }
+}
+
+/* ---------- refine plate scroll animation ---------- */
+const plate = document.querySelector('.refine-plate');
+if(plate){
+  plate.querySelectorAll('.x').forEach((el,i)=> el.style.setProperty('--i', i));
+  new IntersectionObserver((entries,obs)=>{
+    for(const e of entries) if(e.isIntersecting){ e.target.classList.add('go'); obs.unobserve(e.target); }
+  },{threshold:.45}).observe(plate);
+}
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('.copy-btn').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    try{
+      await navigator.clipboard.writeText(btn.dataset.copy);
+      btn.textContent='Copied'; btn.classList.add('done');
+      setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('done'); }, 1800);
+    }catch(e){ btn.textContent='⌘C?'; }
+  });
+});
+
+/* ---------- lite youtube ---------- */
+const shell = document.getElementById('videoShell');
+shell.querySelector('button.play').addEventListener('click', ()=>{
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube-nocookie.com/embed/uoDtB8owK8Q?autoplay=1&rel=0';
+  f.title = 'Dictify demo video';
+  f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
+  f.allowFullscreen = true;
+  shell.innerHTML=''; shell.appendChild(f);
+});
+})();
+</script>
+</body>
+</html>
